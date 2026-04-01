@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DARE TO ENTER</title>
+
+  <!-- Google Fonts: Creepster සඳහා horror feel, Merriweather body text සඳහා -->
+  <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Special+Elite&family=Merriweather:wght@300;700&display=swap" rel="stylesheet"/>
+
+  <style>
+    /* ============================================================
+       CSS RESET සහ ROOT VARIABLES
+       ============================================================ */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --blood-red:    #8b0000;
+      --bright-red:   #ff1a1a;
+      --dark-bg:      #050505;
+      --flicker-time: 0.08s;
+    }
+
+    /* ============================================================
+       FILM GRAIN OVERLAY — සමස්ත page එකට ම grain texture
+       pseudo-element නිසා content block නොකරයි
+       ============================================================ */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      /* SVG noise pattern — external asset නැතිව CSS-only grain */
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E");
+      background-size: 180px 180px;
+      mix-blend-mode: overlay;
+      opacity: 0.35;
+      animation: grainShift 0.12s steps(1) infinite;
+    }
+
+    /* Grain ටිකක් shift කිරීමෙන් animated texture effect */
+    @keyframes grainShift {
+      0%   { background-position:  0%   0%;   }
+      20%  { background-position: 30%  10%;   }
+      40%  { background-position: 70%  50%;   }
+      60%  { background-position: 10%  80%;   }
+      80%  { background-position: 90%  30%;   }
+      100% { background-position: 50%  70%;   }
+    }
+
+    /* ============================================================
+       GLOBAL BODY — background pan + flicker
+       ============================================================ */
+    html { scroll-behavior: smooth; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Merriweather', serif;
+      color: #ccc;
+      background-color: var(--dark-bg);
+      overflow-x: hidden;
+      cursor: crosshair;
+
+      /* ---- Background image: abandoned mansion / asylum hallway ---- */
+      /* 
+        ⚠️  ASSET PLACEHOLDER:
+        background-image: url('YOUR_MANSION_IMAGE.jpg');
+        යොදා ගන්නේ නම් Unsplash හෝ ඔබේ image path දෙන්න.
+        නොහොත් පහත URL replace කරන්න:
+        https://images.unsplash.com/photo-1633436374961-09b92742047b?auto=format&fit=crop&w=1920&q=80
+      */
+      background-image:
+        linear-gradient(rgba(5,5,5,0.62), rgba(5,5,5,0.62)),
+        url('https://images.unsplash.com/photo-1509515837298-2c67a3933321?auto=format&fit=crop&w=1920&q=80');
+      background-size: cover;
+      background-position: center center;
+      background-attachment: fixed;
+
+      /* Slow background pan animation — haunted feeling */
+      animation: bgPan 30s ease-in-out infinite alternate, flicker 6s linear infinite;
+    }
+
+    /* Background slowly pans — mansion drift effect */
+    @keyframes bgPan {
+      0%   { background-position: 40% 50%; }
+      100% { background-position: 60% 55%; }
+    }
+
+    /* Flicker — old bulb dying animation */
+    @keyframes flicker {
+      0%,100%               { filter: brightness(1) contrast(1); }
+      2%                    { filter: brightness(0.4) contrast(1.2); }
+      4%                    { filter: brightness(1.1) contrast(0.9); }
+      8%                    { filter: brightness(0.6) contrast(1.1); }
+      9%                    { filter: brightness(1)   contrast(1); }
+      50%                   { filter: brightness(0.95) contrast(1); }
+      52%                   { filter: brightness(0.3) contrast(1.3); }
+      54%                   { filter: brightness(1)   contrast(1); }
+      70%                   { filter: brightness(1)   contrast(1); }
+      72%                   { filter: brightness(0.5) contrast(1.2); }
+      74%                   { filter: brightness(1)   contrast(1); }
+    }
+
+    /* ============================================================
+       ENTRY GATE OVERLAY — opaque black warning screen
+       ============================================================ */
+    #entry-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: #000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem;
+      transition: opacity 0.8s ease, visibility 0.8s ease;
+    }
+    /* Overlay hide state */
+    #entry-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Warning skull icon (CSS-only) */
+    .skull-icon {
+      font-size: 4rem;
+      margin-bottom: 1rem;
+      animation: skullPulse 1.2s ease-in-out infinite;
+    }
+    @keyframes skullPulse {
+      0%,100% { transform: scale(1);   opacity: 1;   }
+      50%      { transform: scale(1.15); opacity: 0.7; }
+    }
+
+    /* WARNING title */
+    #entry-overlay h1 {
+      font-family: 'Creepster', cursive;
+      font-size: clamp(3rem, 10vw, 7rem);
+      color: var(--bright-red);
+      letter-spacing: 0.15em;
+      text-shadow: 0 0 30px var(--blood-red), 0 0 60px #ff000055;
+      animation: warningGlow 1s ease-in-out infinite alternate;
+      margin-bottom: 1.5rem;
+    }
+    @keyframes warningGlow {
+      from { text-shadow: 0 0 20px var(--blood-red); }
+      to   { text-shadow: 0 0 50px var(--bright-red), 0 0 80px #ff000077; }
+    }
+
+    .warning-box {
+      border: 2px solid var(--blood-red);
+      padding: 1.5rem 2rem;
+      max-width: 600px;
+      margin-bottom: 2.5rem;
+      background: rgba(139,0,0,0.08);
+    }
+    .warning-box p {
+      font-family: 'Special Elite', cursive;
+      color: #ddd;
+      line-height: 1.8;
+      font-size: 0.95rem;
+    }
+    .warning-box strong { color: var(--bright-red); }
+
+    /* ENTER IF YOU DARE button */
+    #enter-btn {
+      font-family: 'Creepster', cursive;
+      font-size: 1.5rem;
+      letter-spacing: 0.1em;
+      color: #000;
+      background: var(--bright-red);
+      border: none;
+      padding: 1rem 3rem;
+      cursor: pointer;
+      clip-path: polygon(8px 0%, calc(100% - 8px) 0%, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0% calc(100% - 8px), 0% 8px);
+      transition: background 0.2s, transform 0.1s;
+      animation: btnDrip 3s ease-in-out infinite;
+    }
+    #enter-btn:hover {
+      background: #ff0000;
+      transform: scale(1.07);
+    }
+    @keyframes btnDrip {
+      0%,100% { box-shadow: 0 0 0px #ff000000; }
+      50%      { box-shadow: 0 8px 20px #ff000088; }
+    }
+
+    /* ============================================================
+       CREEPY TRACKING EYES — background div
+       ============================================================ */
+    #eyes-container {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      gap: 80px;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.55;
+    }
+
+    .eyeball {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      /* Bloodshot white sclera */
+      background: radial-gradient(circle at 50% 50%, #fff 60%, #ffb3b3 85%, #cc0000 100%);
+      box-shadow: 0 0 25px rgba(200,0,0,0.5), inset 0 0 12px rgba(200,0,0,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      /* Bloodshot veins using SVG overlay */
+      overflow: hidden;
+    }
+
+    /* Bloodshot veins — CSS pseudo elements */
+    .eyeball::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background:
+        radial-gradient(1px 20px at 70% 20%, #cc0000 100%, transparent),
+        radial-gradient(1px 25px at 30% 30%, #aa0000 100%, transparent),
+        radial-gradient(1px 18px at 80% 60%, #cc0000 100%, transparent),
+        radial-gradient(1px 22px at 20% 70%, #aa0000 100%, transparent);
+      opacity: 0.7;
+    }
+
+    /* Iris + pupil wrapper — JS rotate කරයි */
+    .iris-wrap {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 35%, #2a6b2a 30%, #0a3a0a 70%, #000 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      /* translate range limit — eyeball boundary ඉක්මවා නොයෑමට */
+      will-change: transform;
+    }
+
+    /* Pupil */
+    .iris-wrap::after {
+      content: '';
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #000;
+      box-shadow: 0 0 6px rgba(255,255,255,0.25);
+      display: block;
+    }
+
+    /* ============================================================
+       MAIN PAGE CONTENT
+       ============================================================ */
+    main {
+      position: relative;
+      z-index: 2;
+      min-height: 300vh; /* scroll trigger සඳහා දිගු page */
+    }
+
+    /* ---- HERO SECTION ---- */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem;
+    }
+
+    /* Glitch title — main heading */
+    .glitch-title {
+      font-family: 'Creepster', cursive;
+      font-size: clamp(3.5rem, 12vw, 9rem);
+      color: var(--bright-red);
+      position: relative;
+      letter-spacing: 0.05em;
+      animation: glitch 2.5s infinite;
+      /* Blood drip text-shadow */
+      text-shadow:
+        3px 0 var(--blood-red),
+        -3px 0 #003333,
+        0 2px var(--blood-red);
+      margin-bottom: 1rem;
+      line-height: 1;
+    }
+
+    /* Glitch pseudo-clones */
+    .glitch-title::before,
+    .glitch-title::after {
+      content: attr(data-text);
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    .glitch-title::before {
+      color: #00ffff44;
+      animation: glitchBefore 2.5s infinite;
+      clip-path: polygon(0 30%, 100% 30%, 100% 60%, 0 60%);
+    }
+    .glitch-title::after {
+      color: #ff003355;
+      animation: glitchAfter 2.5s infinite;
+      clip-path: polygon(0 65%, 100% 65%, 100% 85%, 0 85%);
+    }
+
+    /* Main glitch keyframes — horizontal shift + skew */
+    @keyframes glitch {
+      0%,90%,100% { transform: translate(0); }
+      91%  { transform: translate(-4px,  1px) skewX(-1deg); }
+      92%  { transform: translate( 4px, -1px) skewX( 2deg); }
+      93%  { transform: translate(-3px,  2px); }
+      94%  { transform: translate( 3px, -2px) skewX(-1deg); }
+      95%  { transform: translate(0); }
+      96%  { transform: translate(-2px, 1px) skewX(1deg); }
+      97%  { transform: translate(2px, -1px); }
+    }
+
+    /* Glitch before-clone */
+    @keyframes glitchBefore {
+      0%,89%,100% { transform: translate(0); opacity: 0; }
+      90%  { transform: translate(-6px, -2px); opacity: 1; }
+      92%  { transform: translate( 6px,  2px); opacity: 0.8; }
+      94%  { transform: translate(-4px,  1px); opacity: 1; }
+      96%  { transform: translate( 0); opacity: 0; }
+    }
+
+    /* Glitch after-clone */
+    @keyframes glitchAfter {
+      0%,89%,100% { transform: translate(0); opacity: 0; }
+      90%  { transform: translate( 6px,  2px); opacity: 0.7; }
+      92%  { transform: translate(-6px, -2px); opacity: 1; }
+      95%  { transform: translate( 3px,  1px); opacity: 0.8; }
+      97%  { transform: translate(0); opacity: 0; }
+    }
+
+    /* Sub-heading — glitch effect with smaller font */
+    .glitch-sub {
+      font-family: 'Special Elite', cursive;
+      font-size: clamp(1rem, 3vw, 1.6rem);
+      color: var(--bright-red);
+      position: relative;
+      letter-spacing: 0.2em;
+      animation: glitch 3.5s infinite 1s;
+      text-shadow: 2px 0 var(--blood-red), -2px 0 #003333;
+      margin-bottom: 2rem;
+    }
+
+    .scroll-prompt {
+      font-family: 'Special Elite', cursive;
+      font-size: 0.85rem;
+      color: #666;
+      letter-spacing: 0.15em;
+      animation: fadeUpDown 2s ease-in-out infinite;
+    }
+    @keyframes fadeUpDown {
+      0%,100% { transform: translateY(0);    opacity: 0.4; }
+      50%      { transform: translateY(-8px); opacity: 1;   }
+    }
+
+    /* ---- CONTENT SECTIONS ---- */
+    .content-section {
+      padding: 8rem 2rem;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .section-heading {
+      font-family: 'Creepster', cursive;
+      font-size: clamp(2rem, 6vw, 4rem);
+      color: var(--bright-red);
+      margin-bottom: 2rem;
+      position: relative;
+      animation: glitch 4s infinite 0.5s;
+      text-shadow: 2px 0 var(--blood-red);
+    }
+    .section-heading::before {
+      content: attr(data-text);
+      position: absolute;
+      inset: 0;
+      color: #00ffff22;
+      animation: glitchBefore 4s infinite 0.5s;
+    }
+
+    .section-body {
+      font-family: 'Special Elite', cursive;
+      font-size: 1rem;
+      line-height: 2;
+      color: #aaa;
+      border-left: 2px solid var(--blood-red);
+      padding-left: 1.5rem;
+      margin-bottom: 3rem;
+    }
+
+    .blood-divider {
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--blood-red), transparent);
+      margin: 4rem 0;
+      position: relative;
+    }
+    .blood-divider::after {
+      content: '✝';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: var(--blood-red);
+      font-size: 1.2rem;
+      background: var(--dark-bg);
+      padding: 0 0.5rem;
+    }
+
+    /* ============================================================
+       JUMPSCARE SYSTEM — ENHANCED
+       ============================================================ */
+
+    /* --- Main jumpscare overlay --- */
+    #jumpscare {
+      position: fixed;
+      inset: 0;
+      z-index: 20000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+      overflow: hidden;
+    }
+    #jumpscare.active {
+      display: flex;
+    }
+    #jumpscare img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      animation: jumpscareZoom 1.5s ease-out forwards;
+    }
+
+    /* Zoom in on jumpscare image — ඩරට zoom effect */
+    @keyframes jumpscareZoom {
+      0%   { transform: scale(1.4); filter: brightness(2) contrast(2); }
+      15%  { transform: scale(1.1); filter: brightness(1.5) contrast(1.5); }
+      100% { transform: scale(1.0); filter: brightness(1)  contrast(1); }
+    }
+
+    /* --- Red blood flash overlay --- */
+    #blood-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 19999;
+      pointer-events: none;
+      background: #ff0000;
+      opacity: 0;
+      mix-blend-mode: multiply;
+    }
+    #blood-flash.flash-active {
+      animation: bloodFlash 0.6s ease-out forwards;
+    }
+    @keyframes bloodFlash {
+      0%   { opacity: 0.95; }
+      30%  { opacity: 0.7; }
+      100% { opacity: 0; }
+    }
+
+    /* --- White strobe flash --- */
+    #strobe-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 19998;
+      pointer-events: none;
+      background: #fff;
+      opacity: 0;
+    }
+    #strobe-flash.strobe-active {
+      animation: strobeFlash 0.4s steps(1) forwards;
+    }
+    @keyframes strobeFlash {
+      0%   { opacity: 1; }
+      25%  { opacity: 0; }
+      50%  { opacity: 0.8; }
+      75%  { opacity: 0; }
+      100% { opacity: 0; }
+    }
+
+    /* --- Ghost image — random flash at random positions --- */
+    #ghost-flash {
+      position: fixed;
+      z-index: 18000;
+      pointer-events: none;
+      opacity: 0;
+      font-size: clamp(5rem, 20vw, 14rem);
+      filter: contrast(0) brightness(2);
+      transform: scale(0.8);
+      transition: none;
+      text-shadow: 0 0 40px #fff, 0 0 80px #ff0000;
+      user-select: none;
+    }
+    #ghost-flash.ghost-active {
+      animation: ghostAppear 0.8s ease-out forwards;
+    }
+    @keyframes ghostAppear {
+      0%   { opacity: 0;   transform: scale(1.3) rotate(-5deg); filter: brightness(3) contrast(0); }
+      10%  { opacity: 1;   transform: scale(1.1) rotate(2deg);  filter: brightness(2) contrast(0.5); }
+      60%  { opacity: 0.9; transform: scale(1.0) rotate(0deg);  filter: brightness(1) contrast(1); }
+      100% { opacity: 0;   transform: scale(0.9) rotate(-2deg); }
+    }
+
+    /* --- Cursor scare element — appears at cursor position --- */
+    #cursor-scare {
+      position: fixed;
+      z-index: 17000;
+      pointer-events: none;
+      opacity: 0;
+      font-size: 3rem;
+      transform: translate(-50%, -50%) scale(0);
+      transition: none;
+    }
+    #cursor-scare.cursor-active {
+      animation: cursorPop 0.5s ease-out forwards;
+    }
+    @keyframes cursorPop {
+      0%   { opacity: 1; transform: translate(-50%,-50%) scale(2.5); filter: hue-rotate(0deg); }
+      50%  { opacity: 1; transform: translate(-50%,-50%) scale(1.0); filter: hue-rotate(180deg); }
+      100% { opacity: 0; transform: translate(-50%,-50%) scale(0.5); }
+    }
+
+    /* --- Screen invert / color distort during jumpscare --- */
+    body.jumpscare-invert {
+      animation: screenShake 0.6s ease-in-out, colorInvert 1.5s ease-out !important;
+    }
+    @keyframes colorInvert {
+      0%   { filter: invert(1) hue-rotate(180deg) saturate(3) brightness(2); }
+      20%  { filter: invert(0.8) hue-rotate(90deg) saturate(2) brightness(1.5); }
+      50%  { filter: invert(0.3) hue-rotate(30deg) saturate(1.5) brightness(1.2); }
+      100% { filter: invert(0) hue-rotate(0deg)   saturate(1)   brightness(1);   }
+    }
+
+    /* Screen shake — violent version */
+    @keyframes screenShake {
+      0%,100% { transform: translate(0,0)      rotate(0deg); }
+      5%       { transform: translate(-12px,-8px) rotate(-2deg); }
+      10%      { transform: translate( 12px, 8px) rotate( 2deg); }
+      15%      { transform: translate(-10px, 10px) rotate(-1.5deg); }
+      20%      { transform: translate( 10px,-10px) rotate( 1.5deg); }
+      25%      { transform: translate(-8px,  6px)  rotate(-1deg); }
+      30%      { transform: translate( 8px, -6px)  rotate( 1deg); }
+      40%      { transform: translate(-5px,  4px)  rotate(-0.5deg); }
+      50%      { transform: translate( 5px, -4px)  rotate( 0.5deg); }
+      60%      { transform: translate(-3px,  2px)  rotate(-0.25deg); }
+      70%      { transform: translate( 3px, -2px)  rotate( 0.25deg); }
+      85%      { transform: translate(-1px,  1px)  rotate(0deg); }
+    }
+
+    body.shake {
+      animation: screenShake 0.6s ease-in-out;
+    }
+
+    /* --- Idle warning — "why aren't you moving?" text pulse --- */
+    #idle-warning {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15000;
+      font-family: 'Special Elite', cursive;
+      font-size: clamp(0.7rem, 2vw, 1rem);
+      color: var(--blood-red);
+      letter-spacing: 0.2em;
+      opacity: 0;
+      pointer-events: none;
+      text-align: center;
+      transition: opacity 0.5s;
+      text-shadow: 0 0 10px #8b0000;
+    }
+    #idle-warning.visible { opacity: 1; }
+
+    /* Jumpscare red border pulse */
+    #jumpscare::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: 0px solid #ff0000;
+      pointer-events: none;
+      z-index: 2;
+      animation: borderPulse 0.3s steps(1) infinite;
+    }
+    @keyframes borderPulse {
+      0%   { border-width: 0px;  box-shadow: none; }
+      50%  { border-width: 8px;  box-shadow: inset 0 0 60px #ff000088; }
+      100% { border-width: 0px;  box-shadow: none; }
+    }
+
+    /* ============================================================
+       FOOTER
+       ============================================================ */
+    footer {
+      text-align: center;
+      padding: 3rem 2rem;
+      font-family: 'Special Elite', cursive;
+      font-size: 0.75rem;
+      color: #333;
+      letter-spacing: 0.1em;
+      border-top: 1px solid #1a0000;
+    }
+
+    /* ============================================================
+       RESPONSIVE TWEAKS
+       ============================================================ */
+    @media (max-width: 600px) {
+      #eyes-container { gap: 40px; }
+      .eyeball { width: 60px; height: 60px; }
+      .iris-wrap { width: 26px; height: 26px; }
+      .iris-wrap::after { width: 12px; height: 12px; }
+      .warning-box { padding: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================================
+       1. ENTRY GATE OVERLAY
+       ============================================================ -->
+  <div id="entry-overlay" role="dialog" aria-modal="true" aria-label="Site warning">
+    <div class="skull-icon" aria-hidden="true">💀</div>
+
+    <h1>⚠ WARNING ⚠</h1>
+
+    <div class="warning-box">
+      <p>
+        <strong>මෙම site ඇතුළේ ඇති content:</strong><br/><br/>
+        • Sudden <strong>Jump Scares</strong> (හදිසි භයානක දර්ශන)<br/>
+        • Extremely <strong>Loud Noises</strong> (ශ්‍රවණ සංවේදී ශබ්ද)<br/>
+        • <strong>Flashing Lights</strong> (දැල්වෙන ආලෝකය)<br/><br/>
+        <strong>Heart patients, epilepsy sufferers, or anyone sensitive
+        to these effects should leave immediately.</strong><br/>
+        හෘද රෝගීන්, අපස්මාර රෝගීන් සහ ශ්‍රවණ-ආලෝක ස්පර්ශතාවක් ඇති
+        ඕනෑම කෙනෙකු web page ය වහාම වසා දමන්න.
+      </p>
+    </div>
+
+    <!-- Enter button — JavaScript audio trigger + overlay hide -->
+    <button id="enter-btn" aria-label="Enter the site">ENTER IF YOU DARE</button>
+  </div>
+
+  <!-- ============================================================
+       2. JUMPSCARE SYSTEM — ENHANCED OVERLAYS
+       ============================================================ -->
+
+  <!-- Main jumpscare image overlay -->
+  <div id="jumpscare" role="alert" aria-live="assertive">
+    <!--
+      ⚠️  ASSET PLACEHOLDER:
+      src="assets/jumpscare.gif"  — ඔබේ screaming face GIF path
+    -->
+    <img
+      src="https://media.giphy.com/media/l4FGGafcOHmrlQxG0/giphy.gif"
+      alt="JUMPSCARE"
+      onerror="this.style.display='none'"
+    />
+    <!-- Fallback BOO screen -->
+    <div style="
+      position:absolute; inset:0; background:#000;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      z-index:-1;
+    ">
+      <span style="font-family:'Creepster',cursive; font-size:15vw; color:#ff0000; letter-spacing:0.1em; animation: glitch 0.3s infinite;">
+        BOO!
+      </span>
+      <span style="font-size:8vw;">😱👁️😱</span>
+    </div>
+  </div>
+
+  <!-- Blood red full-screen flash -->
+  <div id="blood-flash"></div>
+
+  <!-- White strobe flash -->
+  <div id="strobe-flash"></div>
+
+  <!-- Random ghost flash at random positions -->
+  <div id="ghost-flash" aria-hidden="true">👻</div>
+
+  <!-- Cursor-position scare pop -->
+  <div id="cursor-scare" aria-hidden="true">😱</div>
+
+  <!-- Idle warning text -->
+  <div id="idle-warning" aria-live="polite">
+    ▸ ඔබ හිස් ව සිටිනවා… ඔවුන් ඔබව නිරීක්ෂණය කරති ◂
+  </div>
+
+  <!-- ============================================================
+       3. CREEPY TRACKING EYES
+       ============================================================ -->
+  <div id="eyes-container" aria-hidden="true">
+    <div class="eyeball" id="eye-left">
+      <div class="iris-wrap" id="iris-left"></div>
+    </div>
+    <div class="eyeball" id="eye-right">
+      <div class="iris-wrap" id="iris-right"></div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       4. MAIN CONTENT
+       ============================================================ -->
+  <main>
+
+    <!-- HERO -->
+    <section class="hero">
+      <h1
+        class="glitch-title"
+        data-text="WELCOME TO HELL"
+        aria-label="Welcome to Hell"
+      >WELCOME TO HELL</h1>
+
+      <p class="glitch-sub" data-text="YOU SHOULD NOT HAVE COME HERE">
+        YOU SHOULD NOT HAVE COME HERE
+      </p>
+
+      <p class="scroll-prompt">↓ scroll further if you dare ↓</p>
+    </section>
+
+    <!-- SECTION 1 -->
+    <section class="content-section">
+      <h2 class="section-heading" data-text="THEY ARE WATCHING">THEY ARE WATCHING</h2>
+      <p class="section-body">
+        ඔවුන් සෑම විටම ඔබ දෙස බලා සිටිති. දෑස් වසා ගත්ත ද, ඔවුන්ට ඔබ
+        දැනෙයි. ශ්‍වාසය ගැනීම නතර කරන්න… ඔවුන් ඒ ශ්‍වාසය අසන්නට
+        ඇත. ඔබ මෙහි ඇතුල් වූ මොහොතේ සිටම ඔවුන් ගණනය කරමින් සිටිති —
+        ඔබේ කාලය ශේෂ කොපමණ ද යන්න.
+        <br/><br/>
+        The walls remember every scream. The mirrors show things that
+        aren't there. And the dark… the dark breathes.
+      </p>
+
+      <div class="blood-divider"></div>
+
+      <h2 class="section-heading" data-text="THE LAST VISITOR">THE LAST VISITOR</h2>
+      <p class="section-body">
+        ඔවුන් ද ඔබ මෙන් ම මෙහි ආවෝය. ධෛර්යය ඇතැයි සිතූහ.
+        ඔවුන් නිවසට ගිය ද? … කිසිවෙකු නොදනී.
+        <br/><br/>
+        Room 13 has not been cleaned since 1987. Not because no one
+        dares — but because those who try, don't finish.
+      </p>
+    </section>
+
+    <!-- SECTION 2 — scroll trigger zone -->
+    <section class="content-section" id="deep-section">
+      <h2 class="section-heading" data-text="DO NOT READ THIS">DO NOT READ THIS</h2>
+      <p class="section-body">
+        ඔබ දැන් ඕනෑවට වඩා ගැඹුරට ගොස් ඇත. ආපසු හැරීමේ අවස්ථාව
+        ගෙවී ගොස් ඇත. ඔබ කියවන ශ්‍රේෂ්ඨ ත්‍රාසය — ඒ ත්‍රාසය ම ඔබට
+        නොලැබීමට ඉදිරිය දෙස ලිහිල්ව බලන්න. ඒ කාලය ඉතිරිව ඇත…
+        <br/><br/>
+        If you are still reading this, something is standing behind you.
+        Don't turn around. Whatever you do — don't turn around.
+      </p>
+
+      <div class="blood-divider"></div>
+
+      <h2 class="section-heading" data-text="THERE IS NO EXIT">THERE IS NO EXIT</h2>
+      <p class="section-body">
+        ඔබ page close කිරීමට උත්සාහ කළේ ද? ඒ නිෂ්ඵල ය. ඔවුන් දැනට
+        ඔබේ screen දෙස බලා සිටිති. browser tab ය වසා දැමිය හැකිය —
+        නමුත් ඔවුන්ගේ මතකයෙන් ඔබ ඉවත් නොවේ.
+        <br/><br/>
+        The thing about places like this is that they follow you home.
+        They seep into the corners of your bedroom. They wait in the
+        space just beyond your peripheral vision.
+      </p>
+    </section>
+
+    <!-- SPACER for scroll depth -->
+    <div style="height: 20vh;"></div>
+
+  </main>
+
+  <!-- ============================================================
+       FOOTER
+       ============================================================ -->
+  <footer>
+    <p>⚰ YOU WERE WARNED ⚰</p>
+    <p style="margin-top:0.5rem;">escape is not possible &nbsp;|&nbsp; they know your name now</p>
+  </footer>
+
+
+  <!-- ============================================================
+       AUDIO ELEMENTS
+       ⚠️  ASSET PLACEHOLDERS — ඔබේ audio files යොදා ගන්න:
+         ambient.mp3 — creepy wind/whisper ambient loop
+         scream.mp3  — loud distorted scream SFX
+       Web Audio API හෝ new Audio() දෙකෙන් ම load කෙරෙයි.
+       ============================================================ -->
+  <!--
+    Ambient audio: src="YOUR_AMBIENT_WIND_WHISPER.mp3"
+    Scream audio:  src="YOUR_SCREAM_SFX.mp3"
+
+    Audio files නොමැතිනම් free sources:
+      freesound.org — search "horror ambient" or "scream"
+      zapsplat.com  — SFX library (free account)
+  -->
+  <audio id="ambient-audio" loop preload="auto">
+    <!--
+      ⚠️  PLACEHOLDER: ඔබේ ambient horror audio path:
+      <source src="assets/ambient.mp3" type="audio/mpeg"/>
+    -->
+    <!-- Fallback: silent if no source provided -->
+  </audio>
+
+  <audio id="scream-audio" preload="auto">
+    <!--
+      ⚠️  PLACEHOLDER: ඔබේ scream SFX audio path:
+      <source src="assets/scream.mp3" type="audio/mpeg"/>
+    -->
+  </audio>
+
+
+  <!-- ============================================================
+       JAVASCRIPT — ENHANCED JUMPSCARE SYSTEM
+       ============================================================ -->
+  <script>
+    /* ============================================================
+       1. ENTRY GATE — overlay + Web Audio API init
+       ============================================================ */
+    const entryOverlay = document.getElementById('entry-overlay');
+    const enterBtn     = document.getElementById('enter-btn');
+    const ambientAudio = document.getElementById('ambient-audio');
+    const screamAudio  = document.getElementById('scream-audio');
+
+    /* Web Audio API context — synthesized scream සඳහා (audio file නොමැතිව ද ක්‍රියා කරයි) */
+    let audioCtx = null;
+
+    enterBtn.addEventListener('click', () => {
+      /* Overlay hide */
+      entryOverlay.classList.add('hidden');
+
+      /* AudioContext create — user gesture required */
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+      /* Ambient audio */
+      ambientAudio.volume = 0.3;
+      ambientAudio.play().catch(() => {});
+
+      /* Scare system start */
+      startScareSystem();
+    });
+
+
+    /* ============================================================
+       2. WEB AUDIO — Synthesized Scream / Horror Sounds
+       ============================================================ */
+
+    /* Distorted scream tone — audio file නොමැතිව synthesize */
+    function playScreamSynth() {
+      if (!audioCtx) return;
+
+      /* Oscillators stacked — harsh dissonance */
+      [180, 185, 270, 275, 540].forEach((freq, i) => {
+        const osc  = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const dist = audioCtx.createWaveShaper();
+
+        /* Distortion curve — harsh clipping */
+        const curve = new Float32Array(256);
+        for (let j = 0; j < 256; j++) {
+          const x = (j * 2) / 256 - 1;
+          curve[j] = (Math.PI + 400) * x / (Math.PI + 400 * Math.abs(x));
+        }
+        dist.curve = curve;
+
+        osc.type = i % 2 === 0 ? 'sawtooth' : 'square';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        /* Pitch slide up — screaming effect */
+        osc.frequency.exponentialRampToValueAtTime(freq * 2.5, audioCtx.currentTime + 0.4);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.5, audioCtx.currentTime + 1.0);
+
+        gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.5);
+
+        osc.connect(dist);
+        dist.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(audioCtx.currentTime);
+        osc.stop(audioCtx.currentTime + 1.5);
+      });
+
+      /* Bass thump — impact feel */
+      const bumpOsc  = audioCtx.createOscillator();
+      const bumpGain = audioCtx.createGain();
+      bumpOsc.type = 'sine';
+      bumpOsc.frequency.setValueAtTime(80, audioCtx.currentTime);
+      bumpOsc.frequency.exponentialRampToValueAtTime(20, audioCtx.currentTime + 0.3);
+      bumpGain.gain.setValueAtTime(1.0, audioCtx.currentTime);
+      bumpGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+      bumpOsc.connect(bumpGain);
+      bumpGain.connect(audioCtx.destination);
+      bumpOsc.start(audioCtx.currentTime);
+      bumpOsc.stop(audioCtx.currentTime + 0.35);
+    }
+
+    /* Whisper / creak — subtle atmospheric sound */
+    function playCreepyTone(freq = 60, duration = 0.8) {
+      if (!audioCtx) return;
+      const osc  = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.05, audioCtx.currentTime + duration * 0.5);
+      gain.gain.setValueAtTime(0, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.07, audioCtx.currentTime + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime);
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    /* Sudden loud bang — door slam effect */
+    function playBang() {
+      if (!audioCtx) return;
+      const bufSize = audioCtx.sampleRate * 0.5;
+      const buf  = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 2);
+      }
+      const src  = audioCtx.createBufferSource();
+      const gain = audioCtx.createGain();
+      const dist = audioCtx.createWaveShaper();
+      const c = new Float32Array(256);
+      for (let i = 0; i < 256; i++) { const x=(i*2/256-1); c[i]=(Math.PI+300)*x/(Math.PI+300*Math.abs(x)); }
+      dist.curve = c;
+      src.buffer = buf;
+      gain.gain.setValueAtTime(1.5, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+      src.connect(dist); dist.connect(gain); gain.connect(audioCtx.destination);
+      src.start();
+    }
+
+
+    /* ============================================================
+       3. VISUAL EFFECT HELPERS
+       ============================================================ */
+    const jumpscareEl  = document.getElementById('jumpscare');
+    const bloodFlashEl = document.getElementById('blood-flash');
+    const strobeEl     = document.getElementById('strobe-flash');
+    const ghostEl      = document.getElementById('ghost-flash');
+    const cursorScareEl= document.getElementById('cursor-scare');
+    const idleWarningEl= document.getElementById('idle-warning');
+
+    /* Blood red flash */
+    function doBloodFlash() {
+      bloodFlashEl.classList.remove('flash-active');
+      void bloodFlashEl.offsetWidth; /* reflow */
+      bloodFlashEl.classList.add('flash-active');
+      setTimeout(() => bloodFlashEl.classList.remove('flash-active'), 700);
+    }
+
+    /* White strobe */
+    function doStrobe() {
+      strobeEl.classList.remove('strobe-active');
+      void strobeEl.offsetWidth;
+      strobeEl.classList.add('strobe-active');
+      setTimeout(() => strobeEl.classList.remove('strobe-active'), 500);
+    }
+
+    /* Body shake + color invert */
+    function doBodyShake(intense = false) {
+      document.body.classList.remove('shake', 'jumpscare-invert');
+      void document.body.offsetWidth;
+      document.body.classList.add(intense ? 'jumpscare-invert' : 'shake');
+      setTimeout(() => {
+        document.body.classList.remove('shake', 'jumpscare-invert');
+      }, intense ? 1500 : 600);
+    }
+
+    /* Ghost flash at random screen position */
+    const ghostEmojis = ['👻','💀','🕷️','🕸️','🩸','👁️','😱','🫀'];
+    function doGhostFlash() {
+      ghostEl.textContent = ghostEmojis[Math.floor(Math.random() * ghostEmojis.length)];
+      const x = 10 + Math.random() * 70; /* % position */
+      const y = 10 + Math.random() * 70;
+      ghostEl.style.left = x + 'vw';
+      ghostEl.style.top  = y + 'vh';
+      ghostEl.classList.remove('ghost-active');
+      void ghostEl.offsetWidth;
+      ghostEl.classList.add('ghost-active');
+      setTimeout(() => ghostEl.classList.remove('ghost-active'), 900);
+    }
+
+    /* Cursor position scare pop */
+    let lastMouseX = window.innerWidth / 2;
+    let lastMouseY = window.innerHeight / 2;
+    document.addEventListener('mousemove', (e) => {
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
+    });
+
+    const cursorEmojis = ['💀','😱','👁️','🕷️','🩸','👻'];
+    function doCursorScare() {
+      cursorScareEl.textContent = cursorEmojis[Math.floor(Math.random() * cursorEmojis.length)];
+      cursorScareEl.style.left = lastMouseX + 'px';
+      cursorScareEl.style.top  = lastMouseY + 'px';
+      cursorScareEl.classList.remove('cursor-active');
+      void cursorScareEl.offsetWidth;
+      cursorScareEl.classList.add('cursor-active');
+      setTimeout(() => cursorScareEl.classList.remove('cursor-active'), 600);
+    }
+
+
+    /* ============================================================
+       4. MAIN JUMPSCARE — full-screen image + all effects
+       ============================================================ */
+    let jumpscareTriggered = false;
+
+    function triggerJumpscare(duration = 2000) {
+      /* Audio file play attempt — fallback to synth */
+      screamAudio.volume = 1.0;
+      screamAudio.currentTime = 0;
+      screamAudio.play().catch(() => {});
+      playScreamSynth(); /* Synth scream always plays */
+      playBang();
+
+      /* Visual — full sequence */
+      doStrobe();
+      setTimeout(doBloodFlash, 80);
+
+      /* Show jumpscare image */
+      jumpscareEl.style.display = 'flex';
+      jumpscareEl.classList.add('active');
+
+      /* Body invert + shake */
+      doBodyShake(true);
+
+      /* Auto-hide */
+      setTimeout(() => {
+        jumpscareEl.style.display = 'none';
+        jumpscareEl.classList.remove('active');
+      }, duration);
+    }
+
+
+    /* ============================================================
+       5. MULTI-TRIGGER SYSTEM — 5 different scare triggers
+       ============================================================ */
+    function startScareSystem() {
+
+      /* --- TRIGGER 1: Scroll 65% — Main jumpscare --- */
+      window.addEventListener('scroll', function onScroll() {
+        if (jumpscareTriggered) return;
+        const pct = ((window.scrollY + window.innerHeight) / document.documentElement.scrollHeight) * 100;
+        if (pct >= 65) {
+          jumpscareTriggered = true;
+          triggerJumpscare(2000);
+        }
+      }, { passive: true });
+
+      /* --- TRIGGER 2: Random ghost flashes every 8-15s --- */
+      function scheduleGhost() {
+        const delay = 8000 + Math.random() * 7000;
+        setTimeout(() => {
+          doGhostFlash();
+          playCreepyTone(120 + Math.random() * 80, 1.2);
+          scheduleGhost(); /* reschedule */
+        }, delay);
+      }
+      scheduleGhost();
+
+      /* --- TRIGGER 3: Cursor scare on rapid mouse movement --- */
+      let lastMoveTime = 0;
+      let cursorScareCount = 0;
+      document.addEventListener('mousemove', (e) => {
+        const now = Date.now();
+        const speed = Math.sqrt(
+          Math.pow(e.movementX, 2) + Math.pow(e.movementY, 2)
+        );
+        /* Fast movement = cursor scare (max 5 times) */
+        if (speed > 60 && now - lastMoveTime > 4000 && cursorScareCount < 5) {
+          lastMoveTime = now;
+          cursorScareCount++;
+          doCursorScare();
+          playCreepyTone(200 + Math.random() * 100, 0.4);
+        }
+      });
+
+      /* --- TRIGGER 4: Idle scare — no movement for 20s --- */
+      let idleTimer = null;
+      let idleWarnTimer = null;
+      let idleScareFired = 0;
+
+      function resetIdleTimer() {
+        clearTimeout(idleTimer);
+        clearTimeout(idleWarnTimer);
+        idleWarningEl.classList.remove('visible');
+
+        /* Warning appears at 15s */
+        idleWarnTimer = setTimeout(() => {
+          idleWarningEl.classList.add('visible');
+          playCreepyTone(55, 2);
+        }, 15000);
+
+        /* Scare fires at 20s — max 3 times */
+        idleTimer = setTimeout(() => {
+          if (idleScareFired < 3) {
+            idleScareFired++;
+            idleWarningEl.classList.remove('visible');
+            doGhostFlash();
+            doBloodFlash();
+            doBodyShake(false);
+            playScreamSynth();
+            /* After 3 idle scares — full jumpscare */
+            if (idleScareFired === 3 && !jumpscareTriggered) {
+              jumpscareTriggered = true;
+              setTimeout(() => triggerJumpscare(2500), 500);
+            }
+          }
+        }, 20000);
+      }
+
+      /* Reset idle on any interaction */
+      ['mousemove','keydown','scroll','click','touchstart'].forEach(evt => {
+        document.addEventListener(evt, resetIdleTimer, { passive: true });
+      });
+      resetIdleTimer(); /* Start idle timer */
+
+      /* --- TRIGGER 5: Tab switch scare — user comes back to tab --- */
+      let tabSwitchCount = 0;
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && tabSwitchCount < 2) {
+          tabSwitchCount++;
+          setTimeout(() => {
+            doGhostFlash();
+            doBloodFlash();
+            playBang();
+            doBodyShake(false);
+          }, 600);
+        }
+        /* Ambient audio pause/resume */
+        if (document.visibilityState === 'hidden') {
+          ambientAudio.pause();
+        } else {
+          ambientAudio.play().catch(() => {});
+        }
+      });
+
+      /* --- TRIGGER 6: Double-click scare --- */
+      let dblClickCount = 0;
+      document.addEventListener('dblclick', () => {
+        if (dblClickCount < 3) {
+          dblClickCount++;
+          doCursorScare();
+          doStrobe();
+          playCreepyTone(300, 0.3);
+        }
+      });
+
+      /* --- Random atmospheric creaks every 12-25s --- */
+      function scheduleCreak() {
+        const delay = 12000 + Math.random() * 13000;
+        setTimeout(() => {
+          if (Math.random() < 0.7) playCreepyTone(40 + Math.random() * 30, 1.5);
+          scheduleCreak();
+        }, delay);
+      }
+      scheduleCreak();
+    }
+
+
+    /* ============================================================
+       6. CREEPY TRACKING EYES — mouse cursor follow
+       ============================================================ */
+    const irisLeft  = document.getElementById('iris-left');
+    const irisRight = document.getElementById('iris-right');
+    const eyeLeft   = document.getElementById('eye-left');
+    const eyeRight  = document.getElementById('eye-right');
+    const MAX_OFFSET = 22;
+
+    function getEyeCenter(el) {
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }
+
+    document.addEventListener('mousemove', (e) => {
+      [
+        { iris: irisLeft,  eye: eyeLeft  },
+        { iris: irisRight, eye: eyeRight },
+      ].forEach(({ iris, eye }) => {
+        const center = getEyeCenter(eye);
+        const dx   = e.clientX - center.x;
+        const dy   = e.clientY - center.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const ratio = Math.min(dist, MAX_OFFSET) / (dist || 1);
+        iris.style.transform = `translate(${dx * ratio}px, ${dy * ratio}px)`;
+      });
+    });
+
+    document.addEventListener('touchmove', (e) => {
+      const t = e.touches[0];
+      document.dispatchEvent(new MouseEvent('mousemove', { clientX: t.clientX, clientY: t.clientY }));
+    }, { passive: true });
+
+
+    /* ============================================================
+       7. KONAMI CODE EASTER EGG
+       ============================================================ */
+    const konamiCode = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown',
+                        'ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+    let konamiIndex = 0;
+    document.addEventListener('keydown', (e) => {
+      konamiIndex = (e.key === konamiCode[konamiIndex]) ? konamiIndex + 1 : 0;
+      if (konamiIndex === konamiCode.length) {
+        konamiIndex = 0;
+        if (!jumpscareTriggered) { jumpscareTriggered = true; triggerJumpscare(3000); }
+      }
+    });
+
+  </script>
+
+</body>
+</html>
